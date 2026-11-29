@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#080c14">
+  <title>NBA Analytics Pro</title>
+  <style>
+    :root {
+      --bg: #080c14;
+      --card: #111827;
+      --card-inner: #0b111e;
+      --border: rgba(255, 255, 255, 0.08);
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --green: #10b981;
+      --cyan: #38bdf8;
+      --amber: #f59e0b;
+      --purple: #818cf8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      line-height: 1.45;
+      padding: 16px 14px 48px;
+      font-variant-numeric: tabular-nums;
+    }
+    .container { max-width: 720px; margin: 0 auto; }
+    header { display: flex; flex-direction: column; gap: 6px; margin-bottom: 18px; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
+    .title-row { display: flex; align-items: center; justify-content: space-between; }
+    h1 { font-size: 1.35rem; font-weight: 800; letter-spacing: -0.02em; }
+    h1 span { color: var(--green); }
+    .live-pill { background: rgba(16, 185, 129, 0.14); color: var(--green); border: 1px solid rgba(16, 185, 129, 0.3); font-size: 0.72rem; font-weight: 700; padding: 3px 9px; border-radius: 999px; }
+    .subtitle { color: var(--muted); font-size: 0.8rem; }
+    .filters { display: flex; gap: 8px; margin-bottom: 18px; overflow-x: auto; scrollbar-width: none; }
+    .filters::-webkit-scrollbar { display: none; }
+    .filter-btn { background: var(--card); color: var(--muted); border: 1px solid var(--border); padding: 8px 14px; border-radius: 999px; font-size: 0.82rem; font-weight: 600; cursor: pointer; white-space: nowrap; }
+    .filter-btn.active { background: var(--text); color: var(--bg); border-color: var(--text); }
+    .card { background: linear-gradient(180deg, #131c2e 0%, #0f1624 100%); border: 1px solid var(--border); border-radius: 18px; padding: 16px; margin-bottom: 16px; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.45); content-visibility: auto; contain-intrinsic-size: 460px; }
+    .card.hidden { display: none; }
+    .card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .sim-badge { font-size: 0.68rem; font-weight: 700; letter-spacing: 0.04em; color: var(--muted); }
+    .conf-badge { font-size: 0.72rem; font-weight: 800; padding: 3px 10px; border-radius: 999px; }
+    .badge-high { background: rgba(16, 185, 129, 0.16); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.35); }
+    .badge-medhigh { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.35); }
+    .badge-med { background: rgba(245, 158, 11, 0.16); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.35); }
+    .badge-low { background: rgba(156, 163, 175, 0.16); color: #d1d5db; border: 1px solid rgba(156, 163, 175, 0.3); }
+    .matchup { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; text-align: center; margin-bottom: 14px; }
+    .team img { width: 44px; height: 44px; object-fit: contain; margin-bottom: 4px; }
+    .team-name { font-weight: 700; font-size: 0.95rem; }
+    .team-rec { font-size: 0.74rem; color: var(--muted); }
+    .sim-score-box { background: var(--card-inner); border: 1px solid var(--border); border-radius: 12px; padding: 8px 12px; }
+    .sim-label { font-size: 0.62rem; font-weight: 700; color: var(--cyan); letter-spacing: 0.05em; }
+    .sim-numbers { font-size: 1.45rem; font-weight: 800; margin: 2px 0; }
+    .sim-numbers span { color: var(--muted); font-weight: 400; }
+    .sim-range { font-size: 0.68rem; color: var(--muted); }
+    .prob-bar-wrap { margin-bottom: 14px; }
+    .prob-labels { display: flex; justify-content: space-between; font-size: 0.74rem; font-weight: 700; margin-bottom: 5px; color: #d1d5db; }
+    .prob-bar { display: flex; height: 7px; border-radius: 999px; overflow: hidden; background: #1f2937; gap: 2px; }
+    .prob-fill-v { background: var(--purple); }
+    .prob-fill-l { background: var(--green); }
+    .picks-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+    .pick-box { background: var(--card-inner); border: 1px solid var(--border); border-radius: 12px; padding: 10px 8px; text-align: center; }
+    .pick-title { font-size: 0.65rem; font-weight: 700; color: var(--muted); margin-bottom: 3px; }
+    .pick-val { font-size: 0.96rem; font-weight: 800; }
+    .pick-sub { font-size: 0.67rem; color: var(--muted); margin-top: 2px; }
+    .accent-green { color: var(--green); }
+    .accent-cyan { color: var(--cyan); }
+    .accent-amber { color: var(--amber); }
+    .trend-box, .props-section { background: var(--card-inner); border: 1px solid var(--border); border-radius: 12px; padding: 11px 12px; margin-top: 10px; }
+    .section-label { font-size: 0.68rem; font-weight: 800; color: var(--muted); letter-spacing: 0.04em; margin-bottom: 6px; }
+    .trend-box p { font-size: 0.8rem; color: #d1d5db; }
+    .injuries-box { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--border); font-size: 0.75rem; color: #fca5a5; }
+    .prop-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+    .prop-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .prop-info { display: flex; flex-direction: column; }
+    .prop-player { font-size: 0.83rem; font-weight: 700; }
+    .prop-player small { color: var(--muted); font-weight: 600; }
+    .prop-trend { font-size: 0.71rem; color: var(--muted); }
+    .prop-pick { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .prop-line { background: rgba(56, 189, 248, 0.14); color: var(--cyan); border: 1px solid rgba(56, 189, 248, 0.3); font-size: 0.75rem; font-weight: 800; padding: 4px 8px; border-radius: 8px; }
+    .prop-prob { font-size: 0.76rem; font-weight: 800; color: var(--green); min-width: 34px; text-align: right; }
+    .empty-state { text-align: center; padding: 40px 20px; background: var(--card); border-radius: 16px; color: var(--muted); }
+    body.only-props .matchup, body.only-props .prob-bar-wrap, body.only-props .picks-grid, body.only-props .trend-box { display: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="title-row">
+        <h1>NBA <span>Analytics Pro</span></h1>
+        <span class="live-pill">10 PARTIDOS</span>
+      </div>
+      <div class="subtitle">Actualizado: 29/11/2026 · 12:45 PM (UTC-5) · Modelo Monte Carlo</div>
+    </header>
+    <nav class="filters">
+      <button class="filter-btn active" onclick="filtrar('all', this)">Todos (10)</button>
+      <button class="filter-btn" onclick="filtrar('high', this)">🔥 Alta Confianza (3)</button>
+      <button class="filter-btn" onclick="filtrar('props', this)">🎯 Solo Player Props</button>
+    </nav>
+    <main id="lista-partidos"><article class="card" data-high="false">
+  <div class="card-top"><span class="sim-badge">2,500 SIMULACIONES</span><span class="conf-badge badge-low">PAREJO · 50.4%</span></div>
+  <div class="matchup">
+    <div class="team"><img src="https://a.espncdn.com/i/teamlogos/nba/500/scoreboard/mia.png" alt="MIA" loading="lazy" onerror="this.style.display='none'"><div class="team-name">Heat</div><div class="team-rec">11-7 (Vis: 5-4)</div></div>
+    <div class="sim-score-box"><div class="sim-label">MARCADOR SIMULADO</div><div class="sim-numbers">117 <span>-</span> 117</div><div class="sim-range">Gana CLE por 1 a 10 pts</div></div>
+    <div class="team"><img src="https://a.espncdn.com/i/teamlogos/nba/500/scoreboard/cle.png" alt="CLE" loading="lazy" onerror="this.style.display='none'"><div class="team-name">Cavaliers</div><div class="team-rec">9-10 (Loc: 7-3)</div></div>
+  </div>
+  <div class="prob-bar-wrap">
+    <div class="prob-labels"><span>MIA 50.4%</span><span>CLE 49.6%</span></div>
+    <div class="prob-bar"><div class="prob-fill-v" style="width:50.4%"></div><div class="prob-fill-l" style="width:49.6%"></div></div>
+  </div>
+  <div class="picks-grid">
+    <div class="pick-box"><div class="pick-title">GANADOR</div><div class="pick-val accent-green">MIA</div><div class="pick-sub">Heat</div></div>
+    <div class="pick-box"><div class="pick-title">HÁNDICAP</div><div class="pick-val accent-cyan">MIA +1.5</div><div class="pick-sub">Línea +1.5 · Proy. +0.0</div></div>
+    <div class="pick-box"><div class="pick-title">TOTAL PUNTOS</div><div class="pick-val accent-amber">UNDER 241.5</div><div class="pick-sub">Proy. 234.0 pts (65% sim)</div></div>
+  </div>
+  <div class="trend-box">
+        <div class="section-label">📊 TENDENCIA Y ESTADÍSTICAS DEL PICK</div>
+    <p><strong>CLE</strong> (Racha: L2, Dif: +0.4) anota <strong>117.4</strong> y permite <strong>117.0</strong>. <strong>MIA</strong> (Racha: W1, Dif: +0.9) anota <strong>119.1</strong> y permite <strong>118.2</strong> pts/j.</p>
+    <div class="injuries-box"><span>🏥 <strong>Bajas:</strong> MIA: Sin bajas · CLE: Nae&#x27;Qwan Tomlin (Out), Evan Mobley (Out)</span></div>
+  </div>
+  
+</article><article class="card" data-high="false">
+  <div class="card-top"><span class="sim-badge">2,500 SIMULACIONES</span><span class="conf-badge badge-low">PAREJO · 52.6%</span></div>
+  <div class="matchup">
+    <div class="team"><img src="https://a.espncdn.com/i/teamlogos/nba/500/scoreboard/lal.png" alt="LAL" loading="lazy" onerror="this.style.display='none'"><div class="team-name">Lakers</div><div class="team-rec">15-4 (Vis: 7-2)</div></div>
+    <div class="sim-score-box"><div class="sim-label">MARCADOR SIMULADO</div><div class="sim-numbers">113 <span>-</span> 114</div><div class="sim-range">Gana MEM por 1 a 11 pts</div></div>
+    <div class="team"><img src="https://a.espncdn.com/i/teamlogos/nba/500/scoreboard/mem.png" alt="MEM" loading="lazy" onerror="this.style.display='none'"><div class="team-name">Grizzlies</div><div class="team-rec">15-5 (Loc: 5-4)</div></div>
+  </div>
+  <div class="prob-bar-wrap">
+    <div class="prob-labels"><span>LAL 47.4%</span><span>MEM 52.6%</span></div>
+    <div class="prob-bar"><div class="prob-fill-v" style="width:47.4%"></div><div class="prob-fill-l" style="width:52.6%"></div></div>
+  </div>
+  <div class="picks-grid">
+    <div class="pick-box"><div class="pick-title">GANADOR</div><div class="pick-val accent-green">MEM</div><div class="pick-sub">Grizzlies</div></div>
+    <div class="pick-box"><div class="pick-title">HÁNDICAP</div><div class="pick-val accent-cyan">MEM +4.5</div><div class="pick-sub">Línea +4.5 · Proy. -1.1</div></div>
+    <div class="pick-box"><div class="pick-title">TOTAL PUNTOS</div><div class="pick-val accent-amber">UNDER 230.5</div><div class="pick-sub">Proy. 226.7 pts (59% sim)</div></div>
+  </div>
+  <div class="trend-box">
+        <div class="section-label">📊 TENDENCIA Y ESTADÍSTICAS DEL PICK</div>
+    <p><strong>MEM</strong> (Racha: W3, Dif: +9.2) anota <strong>119.8</strong> y permite <strong>110.6</strong>. <strong>LAL</strong> (Racha: L1, Dif: +6.2) anota <strong>118.2</strong> y permite <strong>112.0</strong> pts/j.</p>
+    <div class="injuries-box"><span>🏥 <strong>Bajas:</strong> LAL: Sin bajas · MEM: Zach Edey (Out), Scotty Pippen Jr. (Out), Cameron Boozer (Out)</span></div>
+  </div>
+  
+</article><article class="card" data-high="false">
+  <div class="card-top"><span class="sim-badge">2,500 SIMULACIONES</span><span class="conf-badge badge-med">MEDIA · 56.0%</span></div>
+  <div class="matchup">
+    <div class="team"><img src="https://a.espncdn.com/i/teamlogos/nba/500/scoreboard/bos.png" alt="BOS" loading="lazy" onerror="this.style.display='none'"><div class="team-name">Celtics</div><div class="team-rec">12-7 (Vis: 6-5)</div></div>
+    <div class="sim-score-box"><div class="sim-label">MARCADOR SIMULADO</div><div class="sim-numbers">106 <span>-</span> 108</div><div class="sim-range">Gana SA por 1 a 12 pts</div></div>
+    <div class="team"><img src="https://a.espncdn.com/i/teamlogos/nba/500/scoreboard/sa.png" alt="SA" loading="lazy" onerror="this.style.display='none'"><div class="team-name">Spurs</div><div class="team-rec">16-4 (Loc: 8-3)</div></div>
+  </div>
+  <div class="prob-bar-wrap">
+    <div class="prob-labels"><span>BOS 44.0%</span><span>SA 56.0%</span></div>
+    <div class="prob-bar"><div class="prob-fill-v" style="width:44.0%"></div><div class="prob-fill-l" style="width:56.0%"></div></div>
+  </div>
+  <div class="picks-grid">
+    <div class="pick-box"><div class="pick-title">GANADOR</div><div class="pick-val accent-green">SA</div><div class="pick-sub">Spurs</div></div>
+    <div class="pick-box"><div class="pick-title">HÁNDICAP</div><div class="pick-val accent-cyan">BOS +4.5</div><div class="pick-sub">Línea +4.5 · Proy. +2.1</div></div>
+    <div class="pick-box"><div class="pick-title">TOTAL PUNTOS</div><div class="pick-val accent-amber">UNDER 214.5</div><div class="pick-sub">Proy. 213.8 pts (52% sim)</div></div>
+  </div>
+  <div class="trend-box">
+        <div class="section-label">📊 TENDENCIA Y ESTADÍSTICAS DEL PICK</div>
+    <p><strong>SA</strong> (Racha: W1, Dif: +10.8) anota <strong>116.3</strong> y permite <strong>105.5</strong>. <strong>BOS</strong> (Racha: L1, Dif: +8.8) anota <strong>110.9</strong> y permite <strong>102.1</strong> pts/j.</p>
+    <div class="injuries-box"><span>🏥 <strong>Bajas:</strong> BOS: Mitchell Robinson (Out) · SA: Tobias Harris (Out), Jayden Quaintance (Out)</span></div>
+  </div>
+  
+</article><article class="card" data-high="false">
+  <div class="card-top"><span class="sim-badge">2,500 SIMULACIONES</span><span class="conf-badge badge-med">MEDIA · 54.3%</span></div>
+  <div class="matchup">
+    <div class="team"><img src="https://a.espncdn.com/i/teamlogos/nba/500/scoreboard/phx.png" alt="PHX" loading="lazy" onerror="this.style.display='none'"><div class="team-name">Suns</div><div class="team-rec">9-9 (Vis: 4-4)</div></div>
+    <div class="sim-score-box"><div class="sim-label">MARCADOR SIMULADO</div><div class="sim-numbers">113 <span>-</span> 111</div><div class="sim-range">Gana PHX por 8 a 12 pts</div></div>
+    <div class="team"><img src="https://a.espncdn.com/i/teamlogos/nba/500/scoreboard/utah.png" alt="UTAH" loading="lazy" onerror="this.style.display='none'"><div class="team-name">Jazz</div><div class="team-rec">3-17 (Loc: 1-10)</div></div>
+  </div>
+  <div class="prob-bar-wrap">
+    <div class="prob-labels"><span>PHX 54.3%</span><span>UTAH 45.7%</span></div>
+    <div class="prob-bar"><div class="prob-fill-v" style="width:54.3%"></div><div class="prob-fill-l" style="width:45.7%"></div></div>
+  </div>
+  <div class="picks-grid">
+    <div class="pick-box"><div class="pick-title">GANADOR</div><div class="pick-val accent-green">PHX</div><div class="pick-sub">Suns</div></div>
+    <div class="pick-box"><div class="pick-title">HÁNDICAP</div><div class="pick-val accent-cyan">UTAH +4.5</div><div class="pick-sub">Línea +4.5 · Proy. +1.8</div></div>
+    <div class="pick-box"><div class="pick-title">TOTAL PUNTOS</div><div class="pick-val accent-amber">OVER 221.5</div><div class="pick-sub">Proy. 223.3 pts (54% sim)</div></div>
+  </div>
+  <div class="trend-box">
+        <div class="section-label">📊 TENDENCIA Y ESTADÍSTICAS DEL PICK</div>
+    <p><strong>UTAH</strong> (Racha: L4, Dif: -7.8) anota <strong>107.8</strong> y permite <strong>115.6</strong>. <strong>PHX</strong> (Racha: L2, Dif: -1.3) anota <strong>113.6</strong> y permite <strong>114.9</strong> pts/j.</p>
+    <div class="injuries-box"><span>🏥 <strong>Bajas:</strong> PHX: Mark Williams (Out) · UTAH: Lauri Markkanen (Out), Jaren Jackson Jr. (Out)</span></div>
+  </div>
+  
+</article><article class="card" data-high="true">
+  <div class="card-top"><span class="sim-badge">2,500 SIMULACIONES</span><span class="conf-badge badge-medhigh">MEDIA-ALTA · 69.4%</span></div>
+  <div class="matchup">
+    <div class="team"><img src="https://a.espncdn.com/i/teamlogos/nba/500/scoreboard/orl.png" alt="ORL" loading="lazy" onerror="this.style.display='none'"><div class="team-name">Magic</div><div class="team-rec">8-10 (Vis: 7-4)</div></div>
+    <div class="sim-score-box"><div class="sim-label">MARCADOR SIMULADO</div><div class="sim-numbers">103 <span>-</span> 111</div><div class="sim-range">Gana DET por 1 a 18 pts</div></div>
+    <div class="team"><img src="https://a.espncdn.com/i/teamlogos/nba/500/scoreboard/det.png" alt="DET" loading="lazy" onerror="this.style.display='none'"><div class="team-name">Pistons</div><div class="team-rec">12-6 (Loc: 4-3)</div></div>
+  </div>
+  <div class="prob-bar-wrap">
+    <div class="prob-labels"><span>ORL 30.6%</span><span>DET 69.4%</span></div>
+    <div class="prob-bar"><div class="prob-fill-v" style="width:30.6%"></div><div class="prob-fill-l" style="width:69.4%"></div></div>
+  </div>
+  <div class="picks-grid">
+    <div class="pick-box"><div class="pick-title">GANADOR</div><div class="pick-val accent-green">DET</div><div class="pick-sub">Pistons</div></div>
+    <div class="pick-box"><div class="pick-title">HÁNDICAP</div><div class="pick-val accent-cyan">DET -4.5</div><div class="pick-sub">Línea -4.5 · Proy. -7.8</div></div>
+    <div class="pick-box"><div class="pick-title">TOTAL PUNTOS</div><div class="pick-val accent-amber">OVER 204.5</div><div class="pick-sub">Proy. 213.4 pts (70% sim)</div></div>
+  </div>
+  <div class="trend-box">
+        <div class="section-label">📊 TENDENCIA Y ESTADÍSTICAS DEL PICK</div>
+    <p><strong>DET</strong> (Racha: W2, Dif: +6.1) anota <strong>112.8</strong> y permite <strong>106.7</strong>. <strong>ORL</strong> (Racha: W1, Dif: -3.3) anota <strong>107.9</strong> y permite <strong>111.2</strong> pts/j.</p>
+    <div class="injuries-box"><span>🏥 <strong>Bajas:</strong> ORL: Jonathan Isaac (Out), Izaiyah Nelson (Out), Noah Penda (Out) · DET: Jalen Duren (Out), Duncan Robinson (Out), Cade Cunningham (Out)</span></div>
+  </div>
+  
+</article><article class="card" data-high="false">
+  <div class="card-top"><span class="sim-badge">2,500 SIMULACIONES</span><span class="conf-badge badge-medhigh">MEDIA-ALTA · 60.8%</span></div>
+  <div class="matchup">
+    <div class="team"><img src="https://a.espncdn.com/i/teamlogos/nba/500/scoreboard/atl.png" alt="ATL" loading="lazy" onerror="this.style.display='none'"><div class="team-name">Hawks</div><div class="team-rec">12-6 (Vis: 7-3)</div></div>
+    <div class="sim-score-box"><div class="sim-label">MARCADOR SIMULADO</div><div class="sim-numbers">105 <span>-</span> 109</div><div class="sim-range">Gana NY por 1 a 14 pts</div></div>
+    <div class="team"><img src="https://a.espncdn.com/i/teamlogos/nba/500/scoreboard/ny.png" alt="NY" loading="lazy" onerror="this.style.display='none'"><div class="team-name">Knicks</div><div class="team-rec">12-7 (Loc: 7-4)</div></div>
+  </div>
+  <div class="prob-bar-wrap">
+    <div class="prob-labels"><span>ATL 39.2%</span><span>NY 60.8%</span></div>
+    <div class="prob-bar"><div class="prob-fill-v" style="width:39.2%"></div><div class="prob-fill-l" style="width:60.8%"></div></div>
+  </div>
+  <div class="picks-grid">
+    <div class="pick-box"><div class="pick-title">GANADOR</div><div class="pick-val accent-green">NY</div><div class="pick-sub">Knicks</div></div>
+    <div class="pick-box"><div class="pick-title">HÁNDICAP</div><div class="pick-val accent-cyan">ATL +5.5</div><div class="pick-sub">Línea +5.5 · Proy. +3.9</div></div>
+    <div class="pick-box"><div class="pick-title">TOTAL PUNTOS</div><div class="pick-val accent-amber">UNDER 217.5</div><div class="pick-sub">Proy. 213.2 pts (59% sim)</div></div>
+  </div>
+  <div class="trend-box">
+        <div class="section-label">📊 TENDENCIA Y ESTADÍSTICAS DEL PICK</div>
+    <p><strong>NY</strong> (Racha: L1, Dif: +6.0) anota <strong>109.4</strong> y permite <strong>103.4</strong>. <strong>ATL</strong> (Racha: W5, Dif: +3.0) anota <strong>115.1</strong> y permite <strong>112.1</strong> pts/j.</p>
+    <div class="injuries-box"><span>🏥 <strong>Bajas:</strong> ATL: Jock Landale (Out), Asa Newell (Out), CJ McCollum (Out) · NY: OG Anunoby (Out), Andre Drummond (Out), Jordan Clarkson (Out)</span></div>
+  </div>
+  
+</article><article class="card" data-high="false">
+  <div class="card-top"><span class="sim-badge">2,500 SIMULACIONES</span><span class="conf-badge badge-low">PAREJO · 52.8%</span></div>
+  <div class="matchup">
+    <div class="team"><img src="https://a.espncdn.com/i/teamlogos/nba/500/scoreboard/den.png" alt="DEN" loading="lazy" onerror="this.style.display='none'"><div class="team-name">Nuggets</div><div class="team-rec">11-6 (Vis: 6-2)</div></div>
+    <div class="sim-score-box"><div class="sim-label">MARCADOR SIMULADO</div><div class="sim-numbers">112 <span>-</span> 113</div><div class="sim-range">Gana TOR por 1 a 11 pts</div></div>
+    <div class="team"><img src="https://a.espncdn.com/i/teamlogos/nba/500/scoreboard/tor.png" alt="TOR" loading="lazy" onerror="this.style.display='none'"><div class="team-name">Raptors</div><div class="team-rec">7-11 (Loc: 3-7)</div></div>
+  </div>
+  <div class="prob-bar-wrap">
+    <div class="prob-labels"><span>DEN 47.2%</span><span>TOR 52.8%</span></div>
+    <div class="prob-bar"><div class="prob-fill-v" style="width:47.2%"></div><div class="prob-fill-l" style="width:52.8%"></div></div>
+  </div>
+  <div class="picks-grid">
+    <div class="pick-box"><div class="pick-title">GANADOR</div><div class="pick-val accent-green">TOR</div><div class="pick-sub">Raptors</div></div>
+    <div class="pick-box"><div class="pick-title">HÁNDICAP</div><div class="pick-val accent-cyan">TOR +2.5</div><div class="pick-sub">Línea +2.5 · Proy. -0.9</div></div>
+    <div class="pick-box"><div class="pick-title">TOTAL PUNTOS</div><div class="pick-val accent-amber">OVER 223.5</div><div class="pick-sub">Proy. 225.3 pts (53% sim)</div></div>
+  </div>
+  <div class="trend-box">
+        <div class="section-label">📊 TENDENCIA Y ESTADÍSTICAS DEL PICK</div>
+    <p><strong>TOR</strong> (Racha: W1, Dif: +1.2) anota <strong>112.2</strong> y permite <strong>111.0</strong>. <strong>DEN</strong> (Racha: W1, Dif: +1.2) anota <strong>116.2</strong> y permite <strong>115.0</strong> pts/j.</p>
+    <div class="injuries-box"><span>🏥 <strong>Bajas:</strong> DEN: Sin bajas · TOR: Kawhi Leonard (Out), RJ Barrett (Out)</span></div>
+  </div>
+  
+</article><article class="card" data-high="true">
+  <div class="card-top"><span class="sim-badge">2,500 SIMULACIONES</span><span class="conf-badge badge-high">ALTA · 72.5%</span></div>
+  <div class="matchup">
+    <div class="team"><img src="https://a.espncdn.com/i/teamlogos/nba/500/scoreboard/no.png" alt="NO" loading="lazy" onerror="this.style.display='none'"><div class="team-name">Pelicans</div><div class="team-rec">6-14 (Vis: 2-6)</div></div>
+    <div class="sim-score-box"><div class="sim-label">MARCADOR SIMULADO</div><div class="sim-numbers">108 <span>-</span> 118</div><div class="sim-range">Gana POR por 1 a 19 pts</div></div>
+    <div class="team"><img src="https://a.espncdn.com/i/teamlogos/nba/500/scoreboard/por.png" alt="POR" loading="lazy" onerror="this.style.display='none'"><div class="team-name">Trail Blazers</div><div class="team-rec">13-6 (Loc: 5-2)</div></div>
+  </div>
+  <div class="prob-bar-wrap">
+    <div class="prob-labels"><span>NO 27.5%</span><span>POR 72.5%</span></div>
+    <div class="prob-bar"><div class="prob-fill-v" style="width:27.5%"></div><div class="prob-fill-l" style="width:72.5%"></div></div>
+  </div>
+  <div class="picks-grid">
+    <div class="pick-box"><div class="pick-title">GANADOR</div><div class="pick-val accent-green">POR</div><div class="pick-sub">Trail Blazers</div></div>
+    <div class="pick-box"><div class="pick-title">HÁNDICAP</div><div class="pick-val accent-cyan">NO +10.5</div><div class="pick-sub">Línea +10.5 · Proy. +9.1</div></div>
+    <div class="pick-box"><div class="pick-title">TOTAL PUNTOS</div><div class="pick-val accent-amber">UNDER 228.5</div><div class="pick-sub">Proy. 226.0 pts (57% sim)</div></div>
+  </div>
+  <div class="trend-box">
+        <div class="section-label">📊 TENDENCIA Y ESTADÍSTICAS DEL PICK</div>
+    <p><strong>POR</strong> (Racha: W3, Dif: +7.2) anota <strong>116.7</strong> y permite <strong>109.5</strong>. <strong>NO</strong> (Racha: W1, Dif: -7.5) anota <strong>114.0</strong> y permite <strong>121.6</strong> pts/j.</p>
+    <div class="injuries-box"><span>🏥 <strong>Bajas:</strong> NO: Bennedict Mathurin (Out), Dejounte Murray (Out) · POR: Ja Morant (Out), Yang Hansen (Out), Damian Lillard (Out)</span></div>
+  </div>
+  
+</article><article class="card" data-high="false">
+  <div class="card-top"><span class="sim-badge">2,500 SIMULACIONES</span><span class="conf-badge badge-medhigh">MEDIA-ALTA · 61.0%</span></div>
+  <div class="matchup">
+    <div class="team"><img src="https://a.espncdn.com/i/teamlogos/nba/500/scoreboard/lac.png" alt="LAC" loading="lazy" onerror="this.style.display='none'"><div class="team-name">Clippers</div><div class="team-rec">4-14 (Vis: 0-9)</div></div>
+    <div class="sim-score-box"><div class="sim-label">MARCADOR SIMULADO</div><div class="sim-numbers">107 <span>-</span> 111</div><div class="sim-range">Gana GS por 1 a 14 pts</div></div>
+    <div class="team"><img src="https://a.espncdn.com/i/teamlogos/nba/500/scoreboard/gs.png" alt="GS" loading="lazy" onerror="this.style.display='none'"><div class="team-name">Warriors</div><div class="team-rec">10-9 (Loc: 8-1)</div></div>
+  </div>
+  <div class="prob-bar-wrap">
+    <div class="prob-labels"><span>LAC 39.0%</span><span>GS 61.0%</span></div>
+    <div class="prob-bar"><div class="prob-fill-v" style="width:39.0%"></div><div class="prob-fill-l" style="width:61.0%"></div></div>
+  </div>
+  <div class="picks-grid">
+    <div class="pick-box"><div class="pick-title">GANADOR</div><div class="pick-val accent-green">GS</div><div class="pick-sub">Warriors</div></div>
+    <div class="pick-box"><div class="pick-title">HÁNDICAP</div><div class="pick-val accent-cyan">GS -3.5</div><div class="pick-sub">Línea -3.5 · Proy. -4.2</div></div>
+    <div class="pick-box"><div class="pick-title">TOTAL PUNTOS</div><div class="pick-val accent-amber">OVER 215.5</div><div class="pick-sub">Proy. 218.6 pts (57% sim)</div></div>
+  </div>
+  <div class="trend-box">
+        <div class="section-label">📊 TENDENCIA Y ESTADÍSTICAS DEL PICK</div>
+    <p><strong>GS</strong> (Racha: L1, Dif: -0.9) anota <strong>111.3</strong> y permite <strong>112.2</strong>. <strong>LAC</strong> (Racha: L6, Dif: -7.1) anota <strong>109.6</strong> y permite <strong>116.7</strong> pts/j.</p>
+    <div class="injuries-box"><span>🏥 <strong>Bajas:</strong> LAC: Bradley Beal (Out), Jordan Miller (Out) · GS: Stephen Curry (Out), Kristaps Porzingis (Out), Moses Moody (Out)</span></div>
+  </div>
+  
+</article><article class="card" data-high="true">
+  <div class="card-top"><span class="sim-badge">2,500 SIMULACIONES</span><span class="conf-badge badge-medhigh">MEDIA-ALTA · 68.6%</span></div>
+  <div class="matchup">
+    <div class="team"><img src="https://a.espncdn.com/i/teamlogos/nba/500/scoreboard/min.png" alt="MIN" loading="lazy" onerror="this.style.display='none'"><div class="team-name">Timberwolves</div><div class="team-rec">14-6 (Vis: 5-2)</div></div>
+    <div class="sim-score-box"><div class="sim-label">MARCADOR SIMULADO</div><div class="sim-numbers">113 <span>-</span> 106</div><div class="sim-range">Gana MIN por 3 a 17 pts</div></div>
+    <div class="team"><img src="https://a.espncdn.com/i/teamlogos/nba/500/scoreboard/sac.png" alt="SAC" loading="lazy" onerror="this.style.display='none'"><div class="team-name">Kings</div><div class="team-rec">2-16 (Loc: 1-10)</div></div>
+  </div>
+  <div class="prob-bar-wrap">
+    <div class="prob-labels"><span>MIN 68.6%</span><span>SAC 31.4%</span></div>
+    <div class="prob-bar"><div class="prob-fill-v" style="width:68.6%"></div><div class="prob-fill-l" style="width:31.4%"></div></div>
+  </div>
+  <div class="picks-grid">
+    <div class="pick-box"><div class="pick-title">GANADOR</div><div class="pick-val accent-green">MIN</div><div class="pick-sub">Timberwolves</div></div>
+    <div class="pick-box"><div class="pick-title">HÁNDICAP</div><div class="pick-val accent-cyan">SAC +9.5</div><div class="pick-sub">Línea +9.5 · Proy. +7.1</div></div>
+    <div class="pick-box"><div class="pick-title">TOTAL PUNTOS</div><div class="pick-val accent-amber">UNDER 220.5</div><div class="pick-sub">Proy. 218.9 pts (53% sim)</div></div>
+  </div>
+  <div class="trend-box">
+        <div class="section-label">📊 TENDENCIA Y ESTADÍSTICAS DEL PICK</div>
+    <p><strong>SAC</strong> (Racha: L2, Dif: -12.9) anota <strong>107.0</strong> y permite <strong>119.9</strong>. <strong>MIN</strong> (Racha: L1, Dif: +9.6) anota <strong>115.8</strong> y permite <strong>106.2</strong> pts/j.</p>
+    <div class="injuries-box"><span>🏥 <strong>Bajas:</strong> MIN: LaMelo Ball (Out), Donte DiVincenzo (Out), Jaylen Clark (Out) · SAC: Maxime Raynaud (Out), Ben Simmons (Out)</span></div>
+  </div>
+  
+</article></main>
+  </div>
+  <script>
+    function filtrar(modo, btn) {
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.body.classList.toggle('only-props', modo === 'props');
+      document.querySelectorAll('.card').forEach(c => {
+        if (modo === 'high') {
+          c.classList.toggle('hidden', c.dataset.high !== 'true');
+        } else {
+          c.classList.remove('hidden');
+        }
+      });
+    }
+  </script>
+</body>
+</html>
