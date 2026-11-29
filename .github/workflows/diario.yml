@@ -1,0 +1,25 @@
+name: Actualizar App NBA
+
+on:
+  schedule:
+    - cron: '0 21 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  construir:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generar panel web NBA
+        run: python generar_web.py
+      - name: Publicar web actualizada
+        run: |
+          git config user.name "NBA Analytics Bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add index.html
+          git diff --staged --quiet || git commit -m "Actualizar pronosticos NBA"
+          git push
+          
